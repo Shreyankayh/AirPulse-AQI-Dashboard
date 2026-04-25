@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<!--
+  ╔══════════════════════════════════════════════════════════════╗
+  ║              AirPulse — Air Quality Monitor                  ║
+  ║   Technologies: HTML5, CSS3, Bootstrap 5, Vanilla JavaScript ║
+  ║   Real-World Problem: Air Pollution Monitoring               ║
+  ╚══════════════════════════════════════════════════════════════╝
+
+  WHY THIS PROJECT?
+  ─────────────────
+  Air pollution causes ~7 million deaths/year (WHO). Most people
+  have NO real-time access to local AQI data.
+  AirPulse bridges that gap with a clean, actionable UI.
+
+  INTERVIEW TIP — "Tell me about a project you built":
+  Use this project to showcase: DOM manipulation, data visualization,
+  responsive design, Bootstrap grid, CSS animations, event handling.
+-->
+<html lang="en">
+
+<head>
+  <!-- ─── META & SEO ────────────────────────────────────────────────
+       charset="UTF-8"  → Ensures all characters (including special
+                          symbols like °, ㎍) render correctly
+       viewport         → Enables responsive scaling on mobile devices.
+                          width=device-width makes layout respect screen size.
+       description      → Improves Google search result snippets (SEO)
+  ────────────────────────────────────────────────────────────────── -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description"
+    content="AirPulse – Real-time Air Quality Index (AQI) monitoring dashboard for smarter, healthier living." />
+  <meta name="keywords" content="AQI, air quality, pollution monitor, environment, health" />
+  <title>AirPulse — Real-Time Air Quality Monitor</title>
+
+  <!-- ─── BOOTSTRAP 5 CDN ──────────────────────────────────────────
+       WHY Bootstrap? 
+       → Industry-standard CSS framework used by 40%+ of websites.
+       → Provides a 12-column responsive grid, pre-built UI components
+         (cards, badges, navbars, modals), and utility classes.
+       → "CDN" means we load it from a Content Delivery Network —
+         faster delivery, no local installation needed.
+  ────────────────────────────────────────────────────────────────── -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+  <!-- ─── BOOTSTRAP ICONS ──────────────────────────────────────────
+       A vector icon set by Bootstrap team. 
+       Used as <i class="bi bi-[icon-name]"> — pure CSS, no images.
+  ────────────────────────────────────────────────────────────────── -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <!-- ─── GOOGLE FONTS ─────────────────────────────────────────────
+       'Outfit' → A modern geometric sans-serif. Clean & professional.
+       'Inter'  → Highly legible for UI data displays.
+       display=swap → Non-blocking font load (avoids layout shift)
+  ────────────────────────────────────────────────────────────────── -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet" />
+
+  <!-- ─── CHART.JS CDN ─────────────────────────────────────────────
+       WHY Chart.js?
+       → Lightweight (~60KB), no dependencies, easy-to-configure.
+       → Renders responsive canvas-based charts.
+       → Alternative to D3.js (which is more powerful but complex).
+       INTERVIEW TIP: "What charting library did you use and why?"
+       → "Chart.js because it integrates easily with plain JavaScript,
+          is well-documented, and perfect for AQI trend visualization."
+  ────────────────────────────────────────────────────────────────── -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- ─── CUSTOM STYLES ────────────────────────────────────────────
+       Loaded AFTER Bootstrap so our rules override Bootstrap's defaults.
+       This order matters — CSS cascades from top to bottom.
+  ────────────────────────────────────────────────────────────────── -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       ANIMATED PARTICLE BACKGROUND
+       ══════════════════════════════════════════════════════════════
+       WHY: A static background is forgettable. Floating particles
+       simulate air molecules — thematically relevant AND visually
+       engaging. This is a <canvas> element driven by JavaScript.
+       INTERVIEW TIP: "How did you create the animated background?"
+       → "I used the HTML5 Canvas API to draw and animate particles
+          with requestAnimationFrame for smooth 60fps rendering."
+  ═══════════════════════════════════════════════════════════════ -->
+  <canvas id="particleCanvas"></canvas>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       NAVBAR
+       ══════════════════════════════════════════════════════════════
+       Bootstrap class breakdown:
+       navbar          → Base navbar styles
+       navbar-expand-lg → Collapses menu on screens < 992px (lg)
+       fixed-top       → Sticky positioning at top of viewport
+       The <nav> semantic element tells screen readers & SEO bots
+       that this is primary navigation.
+  ═══════════════════════════════════════════════════════════════ -->
+  <nav class="navbar navbar-expand-lg fixed-top" id="mainNav">
+    <div class="container-xl">
+
+      <!-- Brand / Logo -->
+      <a class="navbar-brand d-flex align-items-center gap-2" href="#">
+        <!-- SVG inline logo: no HTTP request, infinitely scalable, styleable with CSS -->
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="18" cy="18" r="18" fill="url(#logoGrad)" />
+          <path d="M10 20 Q18 10 26 20 Q20 28 18 24 Q16 28 10 20Z" fill="white" opacity="0.9" />
+          <circle cx="18" cy="18" r="4" fill="white" />
+          <defs>
+            <linearGradient id="logoGrad" x1="0" y1="0" x2="36" y2="36">
+              <stop offset="0%" stop-color="#06b6d4" />
+              <stop offset="100%" stop-color="#6366f1" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <span class="brand-text">Air<span class="brand-accent">Pulse</span></span>
+      </a>
+
+      <!-- Hamburger toggle — visible only on mobile (< lg breakpoint) -->
+      <!-- aria-controls, aria-expanded: Accessibility attributes for screen readers -->
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+        data-bs-target="#navContent" aria-controls="navContent"
+        aria-expanded="false" aria-label="Toggle navigation">
+        <i class="bi bi-list text-white fs-4"></i>
+      </button>
+
+      <!-- Collapsible nav links -->
+      <div class="collapse navbar-collapse" id="navContent">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+          <!-- ms-auto: Bootstrap margin-start: auto → pushes nav to right -->
+          <li class="nav-item"><a class="nav-link active" href="#dashboard">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link" href="#pollutants">Pollutants</a></li>
+          <li class="nav-item"><a class="nav-link" href="#trends">Trends</a></li>
+          <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+          <li class="nav-item ms-lg-3">
+            <button class="btn btn-glow" id="navAlertBtn">
+              <i class="bi bi-bell-fill me-1"></i>Set Alert
+            </button>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       HERO SECTION
+       ══════════════════════════════════════════════════════════════
+       The "hero" is the first impression — must be wow-worthy.
+       Contains: headline, subtext, live AQI index, CTA buttons.
+       Uses CSS Grid + Flexbox (via Bootstrap) for layout.
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="hero-section" id="dashboard">
+    <div class="container-xl">
+      <div class="row align-items-center gy-5">
+
+        <!-- Left column: Text content -->
+        <div class="col-lg-6">
+          <!-- Pill badge — draws attention with minimal space -->
+          <div class="hero-badge mb-3">
+            <span class="badge-dot"></span>
+            Live Air Quality Data
+          </div>
+          <h1 class="hero-title">
+            Breathe <span class="gradient-text">Smarter</span><br />
+            Live <span class="gradient-text">Healthier</span>
+          </h1>
+          <p class="hero-subtitle">
+            Real-time AQI monitoring powered by environmental sensors.
+            Know your air, protect your health, take informed action.
+          </p>
+          <!-- CTA buttons in a flex row -->
+          <div class="d-flex flex-wrap gap-3 mt-4">
+            <a href="#pollutants" class="btn btn-primary-glow">
+              <i class="bi bi-activity me-2"></i>View Live Data
+            </a>
+            <a href="#about" class="btn btn-outline-glass">
+              <i class="bi bi-info-circle me-2"></i>Learn More
+            </a>
+          </div>
+
+          <!-- Quick stats row below CTA  -->
+          <div class="quick-stats mt-5">
+            <div class="quick-stat-item">
+              <span class="stat-number" id="citiesCount">0</span>
+              <span class="stat-label">Cities Monitored</span>
+            </div>
+            <div class="quick-stat-divider"></div>
+            <div class="quick-stat-item">
+              <span class="stat-number" id="sensorsCount">0</span>
+              <span class="stat-label">Active Sensors</span>
+            </div>
+            <div class="quick-stat-divider"></div>
+            <div class="quick-stat-item">
+              <span class="stat-number" id="alertsCount">0</span>
+              <span class="stat-label">Alerts Today</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right column: Live AQI Gauge card -->
+        <div class="col-lg-6 text-center">
+          <div class="aqi-gauge-card">
+            <div class="gauge-header">
+              <i class="bi bi-geo-alt-fill me-2 text-cyan"></i>
+              <span id="currentCity">New Delhi, IN</span>
+              <!-- Real-time clock - updated by JS -->
+              <span class="ms-auto live-time" id="liveTime">--:--:--</span>
+            </div>
+
+            <!-- SVG Arc Gauge — custom-built, no library needed -->
+            <!-- INTERVIEW TIP: "How did you build the gauge?"
+                 → "Using SVG stroke-dasharray/dashoffset trick.
+                    Total arc circumference = 2πr. By changing dashoffset,
+                    we 'draw' only part of the circle as a progress arc." -->
+            <div class="gauge-wrapper">
+              <svg viewBox="0 0 200 120" class="aqi-gauge-svg">
+                <!-- Background arc -->
+                <path d="M20 110 A90 90 0 0 1 180 110" fill="none"
+                  stroke="rgba(255,255,255,0.1)" stroke-width="16" stroke-linecap="round" />
+                <!-- Foreground arc (progress), driven by JS -->
+                <path id="gaugeArc" d="M20 110 A90 90 0 0 1 180 110" fill="none"
+                  stroke="url(#gaugeGrad)" stroke-width="16" stroke-linecap="round"
+                  stroke-dasharray="283" stroke-dashoffset="283" />
+                <defs>
+                  <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#22d3ee" />
+                    <stop offset="50%" stop-color="#a855f7" />
+                    <stop offset="100%" stop-color="#f43f5e" />
+                  </linearGradient>
+                </defs>
+                <!-- AQI Number displayed inside gauge -->
+                <text x="100" y="100" text-anchor="middle" class="gauge-number" id="gaugeNumber">-</text>
+                <text x="100" y="115" text-anchor="middle" class="gauge-label-svg">AQI</text>
+              </svg>
+              <!-- Status badge below gauge -->
+              <div class="aqi-status-badge" id="aqiStatusBadge">
+                <span id="aqiStatusText">Loading...</span>
+              </div>
+            </div>
+
+            <!-- Health advice bar -->
+            <div class="health-advice" id="healthAdvice">
+              <i class="bi bi-shield-check me-2"></i>
+              <span id="adviceText">Fetching air quality data...</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SECTION: CITY SELECTOR + AQI CARDS
+       ══════════════════════════════════════════════════════════════
+       Bootstrap grid: row with 4 cards in a row on large screens,
+       2 on medium, 1 on small.
+       col-lg-3 col-md-6 col-12 → responsive column utility classes
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="section-block" id="pollutants">
+    <div class="container-xl">
+
+      <!-- Section header with city selector -->
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-5">
+        <div>
+          <p class="section-eyebrow">Live Monitoring</p>
+          <h2 class="section-title">Pollutant Breakdown</h2>
+        </div>
+        <!-- City selector dropdown -->
+        <div class="city-selector-wrap">
+          <i class="bi bi-search city-search-icon"></i>
+          <select class="city-select" id="citySelect" aria-label="Select city">
+            <option value="delhi">🇮🇳 New Delhi</option>
+            <option value="mumbai">🇮🇳 Mumbai</option>
+            <option value="bangalore">🇮🇳 Bangalore</option>
+            <option value="hyderabad">🇮🇳 Hyderabad</option>
+            <option value="chennai">🇮🇳 Chennai</option>
+            <option value="beijing">🇨🇳 Beijing</option>
+            <option value="london">🇬🇧 London</option>
+            <option value="newyork">🇺🇸 New York</option>
+            <option value="tokyo">🇯🇵 Tokyo</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Pollutant Cards Grid
+           Each card shows one pollutant.
+           JS populates values; CSS animates entry. -->
+      <div class="row g-4" id="pollutantsGrid">
+        <!-- Cards injected by JavaScript — see app.js -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SECTION: AQI TREND CHART
+       ══════════════════════════════════════════════════════════════
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="section-block" id="trends">
+    <div class="container-xl">
+      <div class="row align-items-start gy-5">
+
+        <!-- Chart column -->
+        <div class="col-lg-8">
+          <p class="section-eyebrow">Historical View</p>
+          <h2 class="section-title mb-4">7-Day AQI Trend</h2>
+
+          <!-- Glass card wrapping the Chart.js canvas -->
+          <div class="glass-card p-4">
+            <!-- Chart toggle buttons — filter by pollutant -->
+            <div class="d-flex gap-2 flex-wrap mb-4">
+              <button class="chart-filter-btn active" data-filter="aqi">AQI</button>
+              <button class="chart-filter-btn" data-filter="pm25">PM2.5</button>
+              <button class="chart-filter-btn" data-filter="pm10">PM10</button>
+              <button class="chart-filter-btn" data-filter="o3">O₃</button>
+            </div>
+            <!-- canvas: HTML5 element. Chart.js draws on it via 2D context -->
+            <!-- Wrapped in a fixed-height div so Chart.js doesn't stretch infinitely -->
+            <div class="chart-container">
+              <canvas id="trendChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right sidebar: AQI Scale legend -->
+        <div class="col-lg-4">
+          <p class="section-eyebrow">Reference</p>
+          <h2 class="section-title mb-4">AQI Scale</h2>
+          <div class="aqi-scale-card glass-card p-4">
+            <!-- Scale items generated by JS -->
+            <div id="aqiScaleList"></div>
+          </div>
+
+          <!-- Tips card -->
+          <div class="glass-card p-4 mt-4">
+            <h5 class="mb-3" style="color: #1e293b;">
+              <i class="bi bi-lightbulb-fill text-warning me-2"></i>
+              Today's Tip
+            </h5>
+            <p class="tip-text" id="dailyTip">Loading health tip...</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       SECTION: ABOUT / HOW IT WORKS
+  ═══════════════════════════════════════════════════════════════ -->
+  <section class="section-block" id="about">
+    <div class="container-xl">
+      <div class="text-center mb-5">
+        <p class="section-eyebrow">Technology</p>
+        <h2 class="section-title">How AirPulse Works</h2>
+        <p class="section-sub text-muted">
+          A seamless pipeline from sensor to insight
+        </p>
+      </div>
+
+      <!-- Feature cards — Bootstrap 3-column grid -->
+      <div class="row g-4" id="featureCards">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       ALERT MODAL (Bootstrap Modal Component)
+       ══════════════════════════════════════════════════════════════
+       Bootstrap modal uses data-bs-* attributes to work.
+       JS opens it via: new bootstrap.Modal('#alertModal').show()
+       WHY Modal? → Keeps user on page, no navigation break.
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="modal fade" id="alertModal" tabindex="-1" aria-labelledby="alertModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content glass-modal">
+        <div class="modal-header border-0">
+          <h5 class="modal-title text-white" id="alertModalLabel">
+            <i class="bi bi-bell-fill text-cyan me-2"></i>Set AQI Alert
+          </h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-4">
+            Receive a notification when AQI exceeds your threshold.
+          </p>
+          <div class="mb-3">
+            <label class="form-label" for="alertCity">City</label>
+            <select class="form-select glass-input" id="alertCity">
+              <option>New Delhi</option>
+              <option>Mumbai</option>
+              <option>Bangalore</option>
+              <option>Hyderabad</option>
+              <option>Chennai</option>
+              <option>Beijing</option>
+              <option>London</option>
+              <option>New York</option>
+              <option>Tokyo</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="alertThreshold">
+              AQI Threshold: <span id="thresholdDisplay" class="text-cyan fw-bold">100</span>
+            </label>
+            <!-- range input — native HTML5 range slider -->
+            <!-- input event fires on every slide, change fires on release -->
+            <input type="range" class="form-range" id="alertThreshold"
+              min="0" max="300" value="100" step="10"
+              oninput="document.getElementById('thresholdDisplay').textContent = this.value" />
+            <div class="d-flex justify-content-between small mt-1">
+              <span>0 (Good)</span><span>150 (Unhealthy)</span><span>300 (Hazardous)</span>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="alertEmail">Email (optional)</label>
+            <input type="email" class="form-control glass-input" id="alertEmail"
+              placeholder="you@example.com" />
+          </div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-secondary-glass" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary-glow" id="saveAlertBtn">
+            <i class="bi bi-check2-circle me-2"></i>Save Alert
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       TOAST NOTIFICATION (Bootstrap Toast Component)
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3">
+    <div id="alertToast" class="toast align-items-center text-white border-0 glass-toast" role="alert">
+      <div class="d-flex">
+        <div class="toast-body" id="toastBody">Alert saved!</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto"
+          data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════
+       FOOTER
+  ═══════════════════════════════════════════════════════════════ -->
+  <footer class="footer-block">
+    <div class="container-xl">
+      <div class="row gy-4 align-items-center">
+        <div class="col-md-6">
+          <p class="footer-brand">Air<span class="brand-accent">Pulse</span></p>
+          <p class="footer-sub text-muted">Making clean air everyone's right.</p>
+        </div>
+        <div class="col-md-6 text-md-end">
+          <div class="d-flex gap-3 justify-content-md-end">
+            <a href="#" class="footer-icon"><i class="bi bi-twitter-x"></i></a>
+            <a href="#" class="footer-icon"><i class="bi bi-github"></i></a>
+            <a href="#" class="footer-icon"><i class="bi bi-linkedin"></i></a>
+          </div>
+          <p class="text-muted small mt-2">© 2026 AirPulse. Built with ❤️ for cleaner air.</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ─── BOOTSTRAP JS ────────────────────────────────────────────
+       Loaded at BOTTOM of <body> — WHY?
+       → Ensures HTML is fully parsed before JS runs (DOMContentLoaded).
+       → Improves perceived page load speed.
+       → 'bundle' version includes Popper.js (needed for dropdowns,
+         tooltips, modals that require floating positioning).
+  ────────────────────────────────────────────────────────────────── -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Our application logic — always load AFTER Bootstrap JS -->
+  <script src="app.js"></script>
+
+</body>
+</html>
